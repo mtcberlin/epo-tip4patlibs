@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TIP4PATLIBs — Six Modules, Live</title>
+<style>
+  :root{
+    --navy:#003366;
+    --navy-deep:#0a1628;
+    --navy-mid:#1a3a5c;
+    --red:#c62828;
+    --ink:#1a1a2e;
+    --body:#3d4451;
+    --muted:#6b7280;
+    --line:#e2e8f0;
+    --bg:#f4f6f9;
+    --card:#ffffff;
+    --accent-blue:#1976d2;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    font-family:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',sans-serif;
+    background:#20242b;
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------- deck frame ----------
+     The slide box is min(100vw, 100vh*16/9) x min(100vh, 100vw*9/16).
+     Type must scale with the SLIDE, not the viewport: a container cannot
+     query itself, so cqh on .slide would fall back to viewport height and
+     overflow on any window narrower than 16:9. Hence the explicit min().  */
+  #deck{
+    position:relative;
+    width:100vw;height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .slide{
+    display:none;
+    width:min(100vw, calc(100vh * 16 / 9));
+    height:min(100vh, calc(100vw * 9 / 16));
+    background:var(--bg);
+    position:relative;
+    overflow:hidden;
+    container-type:size;
+    font-size:clamp(10px, min(2.05vh, 1.153vw), 26px);
+  }
+  .slide.active{display:block;}
+
+  .pad{padding:5.5cqh 6cqw;height:100%;display:flex;flex-direction:column;min-height:0;}
+
+  /* ---------- cover ---------- */
+  .cover{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);color:#fff;}
+  .cover .pad{justify-content:center;}
+  .cover .eyebrow{font-size:.9em;letter-spacing:.22em;text-transform:uppercase;color:#7eb8da;margin-bottom:1.6em;}
+  .cover h1{font-size:3.4em;font-weight:300;line-height:1.05;letter-spacing:-.02em;}
+  .cover h1 strong{font-weight:700;}
+  .cover .sub{font-size:1.35em;color:#9ec7e3;margin-top:.7em;font-weight:300;}
+  .cover .rule{width:4.5em;height:3px;background:var(--red);margin:1.6em 0;}
+  .cover .meta{font-size:.95em;color:#a8bccd;line-height:1.9;margin-top:1.6em;}
+  .cover .meta b{color:#fff;font-weight:600;}
+  .cover .repo{margin-top:1.4em;display:inline-block;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:.85em;
+    background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);padding:.5em 1.1em;border-radius:2em;color:#cfe3f2;}
+
+  /* ---------- standard slide ---------- */
+  .kicker{font-size:.8em;letter-spacing:.18em;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:.7em;}
+  h2{font-size:2.3em;font-weight:300;color:var(--navy);line-height:1.12;letter-spacing:-.015em;}
+  h2 strong{font-weight:700;}
+  .lede{font-size:1.1em;color:var(--body);margin-top:.7em;max-width:46em;line-height:1.5;}
+  .hr{height:2px;background:var(--line);margin:1.3em 0;}
+
+  p{line-height:1.6;}
+  .cols{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5em;margin-top:auto;margin-bottom:auto;}
+  .card{background:var(--card);border-radius:.5em;padding:1.4em 1.4em 1.5em;box-shadow:0 2px 10px rgba(10,22,40,.07);
+    border-top:3px solid var(--navy);}
+  .card.red{border-top-color:var(--red);}
+  .card h3{font-size:1.02em;color:var(--navy);margin-bottom:.5em;font-weight:700;}
+  .card p{font-size:.9em;color:var(--body);line-height:1.55;}
+
+  /* ---------- roadmap ---------- */
+  .road{display:grid;grid-template-columns:1fr 1.55fr 1fr;gap:1.3em;margin:auto 0;}
+  .band{background:#fff;border-radius:.5em;padding:1.2em 1.3em 1.35em;box-shadow:0 2px 10px rgba(10,22,40,.07);}
+  .band .band-label{font-size:.72em;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:.8em;}
+  .band.claim{border-left:4px solid var(--navy);}
+  .band.examples{border-left:4px solid var(--accent-blue);}
+  .band.cases{border-left:4px solid var(--red);}
+  .mod-row{display:flex;gap:.7em;align-items:baseline;padding:.42em 0;border-bottom:1px solid #eef1f5;}
+  .mod-row:last-child{border-bottom:none;}
+  .num{flex:0 0 auto;width:1.7em;height:1.7em;border-radius:50%;background:var(--navy);color:#fff;
+    font-size:.72em;font-weight:700;display:inline-flex;align-items:center;justify-content:center;}
+  .examples .num{background:var(--accent-blue);}
+  .cases .num{background:var(--red);}
+  .mod-row .t{font-size:.9em;color:var(--ink);font-weight:600;line-height:1.35;}
+  .mod-row .t span{display:block;font-weight:400;color:var(--muted);font-size:.85em;}
+
+  /* ---------- module slide ---------- */
+  .mod-head{display:flex;align-items:center;gap:1em;}
+  .mod-badge{width:2.5em;height:2.5em;border-radius:.45em;background:var(--navy);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:1.25em;font-weight:700;flex:0 0 auto;}
+  .mod-badge.red{background:var(--red);}
+  .mod-head h2{font-size:1.85em;}
+  .mod-head .kicker{margin-bottom:.2em;}
+  .path{margin-left:auto;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:.78em;color:var(--muted);
+    background:#eaeef3;padding:.25em .7em;border-radius:.3em;white-space:nowrap;}
+  .grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:2em;margin-top:auto;margin-bottom:auto;align-items:start;}
+  .block h4{font-size:.75em;letter-spacing:.16em;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:.6em;}
+  .block + .block{margin-top:1.2em;}
+  ul{list-style:none;}
+  li{font-size:.95em;color:var(--body);line-height:1.5;padding-left:1.1em;position:relative;margin-bottom:.45em;}
+  li:last-child{margin-bottom:0;}
+  li::before{content:"";position:absolute;left:0;top:.6em;width:.38em;height:.38em;border-radius:50%;background:var(--navy);}
+  code{font-family:'SF Mono',Menlo,Consolas,monospace;font-size:.92em;}
+  .side{background:#fff;border-radius:.5em;padding:1.3em 1.4em;box-shadow:0 2px 10px rgba(10,22,40,.07);}
+  .side.quote{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-mid) 100%);color:#fff;}
+  .side .k{font-size:.72em;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:.6em;}
+  .side.quote .k{color:#8fc0e0;}
+  .side p{font-size:.95em;line-height:1.55;}
+  .side.quote p{font-size:1em;font-weight:300;}
+  .stat{display:flex;gap:1.3em;margin-top:1em;}
+  .stat div{flex:1 1 0;}
+  .stat .n{font-size:1.7em;font-weight:700;color:var(--navy);line-height:1;}
+  .side.quote .stat .n{color:#fff;}
+  .stat .l{font-size:.74em;color:var(--muted);margin-top:.3em;line-height:1.3;}
+  .side.quote .stat .l{color:#9ec7e3;}
+  .credit{font-size:.78em;color:var(--muted);margin-top:1em;font-style:italic;line-height:1.4;}
+  .side.quote .credit{color:#8fc0e0;}
+
+  /* ---------- closing ---------- */
+  .close{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-deep) 100%);color:#fff;}
+  .close .pad{justify-content:center;}
+  .close h2{color:#fff;}
+  .close .lede{color:#b9d2e5;}
+  .close .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1.5em;margin-top:2em;}
+  .close .step{border-top:2px solid var(--red);padding-top:1em;}
+  .close .step b{display:block;font-size:1.02em;margin-bottom:.4em;}
+  .close .step p{font-size:.9em;color:#a8bccd;line-height:1.55;}
+  .close .foot{margin-top:2.2em;font-size:.9em;color:#9ec7e3;line-height:1.7;}
+  .close .foot code{color:#fff;}
+
+  /* ---------- chrome ---------- */
+  .brandbar{position:absolute;left:6cqw;bottom:2.4cqh;font-size:.7em;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--muted);font-weight:600;}
+  .pagenum{position:absolute;right:6cqw;bottom:2.4cqh;font-size:.7em;color:var(--muted);font-weight:600;}
+  .cover .brandbar,.close .brandbar,.cover .pagenum,.close .pagenum{color:rgba(255,255,255,.5);}
+  .accentbar{position:absolute;left:0;top:0;width:100%;height:.55cqh;background:var(--red);}
+
+  #progress{position:fixed;left:0;bottom:0;height:3px;background:var(--red);width:0;transition:width .25s ease;z-index:50;}
+  #nav{position:fixed;right:18px;bottom:16px;display:flex;gap:8px;z-index:50;opacity:.35;transition:opacity .2s;}
+  #nav:hover{opacity:1;}
+  #nav button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.32);color:#fff;
+    width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:15px;line-height:1;}
+  #nav button:hover{background:rgba(255,255,255,.32);}
+  #hint{position:fixed;left:18px;bottom:18px;color:rgba(255,255,255,.35);font-size:12px;z-index:50;}
+
+  @page{size:landscape;margin:0;}
+  @media print{
+    body{background:#fff;}
+    #nav,#hint,#progress{display:none;}
+    #deck{display:block;width:auto;height:auto;overflow:visible;}
+    .slide{display:block!important;width:100%;height:auto;aspect-ratio:16/9;
+      page-break-after:always;break-after:page;font-size:13px;box-shadow:none;}
+  }
+</style>
+</head>
+<body>
+
+<div id="deck">
+
+  <!-- 1 COVER -->
+  <section class="slide cover active">
+    <div class="pad">
+      <div class="eyebrow">PATLIB Workshop · Warsaw · 17 September 2026</div>
+      <h1>TIP4PATLIBs<br><strong>Six modules, live.</strong></h1>
+      <div class="rule"></div>
+      <div class="sub">Working patent analytics on the EPO Technology&nbsp;Intelligence&nbsp;Platform</div>
+      <div class="meta">
+        <b>Arne Krüger</b> · mtc.berlin<br>
+        with guest material by <b>Riccardo Priore</b>
+      </div>
+      <div class="repo">github.com/mtcberlin/epo-tip4patlibs</div>
+    </div>
+    <div class="brandbar">mtc.berlin</div>
+    <div class="pagenum"></div>
+  </section>
+
+  <!-- 2 WHERE THIS CAME FROM -->
+  <section class="slide">
+    <div class="accentbar"></div>
+    <div class="pad">
+      <div class="kicker">How this came about</div>
+      <h2>Nobody handed us a <strong>course</strong>.<br>We walked into TIP together.</h2>
+      <p class="lede">Several walking-group sessions with colleagues from the PATLIB community,
+        working out access to the Technology Intelligence Platform side by side.</p>
+      <div class="cols">
+        <div class="card">
+          <h3>The same questions, every time</h3>
+          <p>What survives a restart. How to reach PATSTAT. Where a query starts. How to show
+             a result to someone who does not code.</p>
+        </div>
+        <div class="card">
+          <h3>Written down as it worked</h3>
+          <p>Each answer became a notebook that runs top-to-bottom inside TIP — no installation,
+             and a sensible default so it works before you change anything.</p>
+        </div>
+        <div class="card red">
+          <h3>Six modules, one repository</h3>
+          <p>In the order we found them. Everything shown today is in there, public, yours to
+             run and to change.</p>
+        </div>
+      </div>
+    </div>
+    <div class="brandbar">TIP4PATLIBs</div>
+    <div class="pagenum"></div>
+  </section>
+
+  <!-- 3 ROADMAP -->
+  <section class="slide">
+    <div class="accentbar"></div>
+    <div class="pad">
+      <div class="kicker">The next 90 minutes</div>
+      <h2>One claim, three examples, <strong>two use cases</strong>.</h2>
+      <p class="lede">Rising ambition from left to right. Every step is a live notebook in TIP —
+        the slides stop after this one.</p>
+      <div class="road">
+        <div class="band claim">
+          <div class="band-label">The claim</div>
+          <div class="mod-row"><span class="num">1</span><span class="t">Start with TIP<span>a working environment, not a sandbox</span></span></div>
+        </div>
+        <div class="band examples">
+          <div class="band-label">Three examples</div>
+          <div class="mod-row"><span class="num">2</span><span class="t">Query Library<span>the questions you actually get asked</span></span></div>
+          <div class="mod-row"><span class="num">3</span><span class="t">PATSTAT Explorer<span>from notebook to usable app</span></span></div>
+          <div class="mod-row"><span class="num">4</span><span class="t">Regional Lead Generation<span>who in my region is filing?</span></span></div>
+        </div>
+        <div class="band cases">
+          <div class="band-label">Two use cases</div>
+          <div class="mod-row"><span class="num">5</span><span class="t">Antibiotic Resistance Report<span>a landscape, chain included</span></span></div>
+          <div class="mod-row"><span class="num">6</span><span class="t">IPScore Rebuild<span>valuation, and its evidence</span></span></div>
+        </div>
+      </div>
+    </div>
+    <div class="brandbar">TIP4PATLIBs</div>
+    <div class="pagenum"></div>
+  </section>
+
+  <!-- 4 MODULE 1 -->
+  <section class="slide">
+    <div class="accentbar"></div>
+    <div class="pad">
+      <div class="mod-head">
+        <div class="mod-badge">1</div>
+        <div>
+          <div class="kicker">The claim</div>
+          <h2>Start with <strong>TIP</strong></h2>
+        </div>
+        <span class="path">1_startwithtip/</span>
+      </div>
+      <div class="hr"></div>
+      <div class="grid2">
+        <div>
+          <div class="block">
+            <h4>What it answers</h4>
+            <ul>
+              <li>What actually survives a restart on TIP — and what quietly does not.</li>
+              <li>How to make a working setup persistent: Claude Code, Git and SSH.</li>
+              <li>How to connect to PATSTAT and get a first result back.</li>
+            </ul>
+          </div>
+          <div class="block">
+            <h4>Live in the next minutes</h4>
+            <ul>
+              <li><code>PatstatClient(env='PROD')</code> — PATSTAT Global, Autumn 2025.</li>
+              <li>A company search and an institution search, from an empty cell to rows.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="side quote">
+          <div class="k">Why it comes first</div>
+          <p>Everything after this assumes a TIP account and a browser. No install, no admin
+             ticket, no local database. If this module runs for you, the other five do too.</p>
+        </div>
+      </div>
+    </div>
+    <div class="brandbar">TIP4PATLIBs · Module 1</div>
+    <div class="pagenum"></div>
+  </section>
+
+  <!-- 5 MODULE 2 -->
+  <section class="slide">
+    <div class="accentbar"></div>
+    <div class="pad">
+      <div class="mod-head">
+        <div class="mod-badge">2</div>
+        <div>
+          <div class="kicker">Example one</div>
+          <h2>Query <strong>Library</strong></h2>
+        </div>
+        <span class="path">2_querylib/</span>
+      </div>
+      <div class="hr"></div>
+      <div class="grid2">
+        <div>
+          <div class="block">
+            <h4>What it answers</h4>
+            <ul>
+              <li>The questions PATLIB staff and their audience bring to the desk — as queries that already run.</li>
+              <li>How PATSTAT is put together, learned through working examples rather than a schema diagram.</li>
+            </ul>
+          </div>
+          <div class="block">
+            <h4>Live in the next minutes</h4>
+            <ul>
+              <li>Pick a question, run it, read the result — then change one parameter and run it again.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="side">
+          <div class="k">The point</div>
+          <p>Nobody learns patent analytics from an empty cell. You start from a query that
+             works, and you find out what it does by changing it.</p>
+        </div>
+      </div>
+    </div>
+    <div class="brandbar">TIP4PATLIBs · Module 2</div>
+    <div class="pagenum"></div>
+  </section>
+
+  <!-- 6 MODULE 3 -->
+  <section class="slide">
+    <div class="accentbar"></div>
+    <div class="pad">
+      <div class="mod-head">
+        <div class="mod-badge">3</div>
+        <div>
+          <div class="kicker">Example two</div>
+          <h2>PATSTAT <strong>Explorer</strong></h2>
+        </div>
+        <span class="path">3_patstat_explorer/</span>
+      </div>
+      <div class="hr"></div>
+      <div class="grid2">
+        <div>
+          <div class="block">
+            <h4>What it answers</h4>
+            <ul>
+              <li>Applicant search and technology search in one place — the two entry points behind most enquiries.</li>
+              <li>What it takes to turn a notebook into something a colleague can use without touching Python.</li>
+            </ul>
+          </div>
+          <div class="block">
+            <h4>Live in the next minutes</h4>
+            <ul>
+              <li>The notebook first, then the same logic running as an app inside TIP.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="side">
+          <div class="k">The step that matters</div>
+          <p>This is where an analysis stops being a personal script and becomes something the
+             library can offer at the counter.</p>
+        </div>
+      </div>
+    </div>
+    <div class="brandbar">TIP4PATLIBs · Module 3</div>
+    <div class="pagenum"></div>
+  </section>
+
+  <!-- 7 MODULE 4 -->
+  <section class="slide">
+    <div class="accentbar"></div>
+    <div class="pad">
+      <div class="mod-head">
+        <div class="mod-badge">4</div>
+        <div>
+          <div class="kicker">Example three</div>
+          <h2>Regional <strong>Lead Generation</strong></h2>
+        </div>
+        <span class="path">4_lead_generation/</span>
+      </div>
+      <div class="hr"></div>
+      <div class="grid2">
+        <div>
+          <div class="block">
+            <h4>What it answers</h4>
+            <ul>
+              <li>Who in my region files EP and PCT applications — and which of them are worth a conversation?</li>
+              <li>Company applicants profiled by portfolio depth and geographic reach, then segmented into lead tiers.</li>
+            </ul>
+          </div>
+          <div class="block">
+            <h4>Live in the next minutes</h4>
+            <ul>
+              <li>Runs out of the box on Alsace (<code>FR42</code>). Change the region, re-run, get your own.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="side quote">
+          <div class="k">Who this one is for</div>
+          <p>Library directors, chambers of commerce, regional ministries. The module that turns
+             patent data into an argument for what your PATLIB is worth.</p>
+        </div>
+      </div>
+    </div>
+    <div class="brandbar">TIP4PATLIBs · Module 4</div>
+    <div class="pagenum"></div>
+  </section>
+
+  <!-- 8 MODULE 5 -->
+  <section class="slide">
+    <div class="accentbar"></div>
+    <div class="pad">
+      <div class="mod-head">
+        <div class="mod-badge red">5</div>
+        <div>
+          <div class="kicker">Use case one</div>
+          <h2>Antibiotic resistance — <strong>a landscape report</strong></h2>
+        </div>
+        <span class="path">5_patentreports/</span>
+      </div>
+      <div class="hr"></div>
+      <div class="grid2">
+        <div>
+          <div class="block">
+            <h4>The chain, not just the result</h4>
+            <ul>
+              <li><b>1 · Dataset &amp; search strategy</b> — keywords <i>and</i> classifications, ambiguous acronyms deliberately excluded, one representative publication per family.</li>
+              <li><b>2 · Technology network</b> — which IPC fields co-occur, and what that says about the field.</li>
+              <li><b>3 · Analyses &amp; assembly</b> — triadic families, filing authorities, temporal evolution, cluster explorer, and the report itself.</li>
+            </ul>
+          </div>
+          <div class="block">
+            <h4>Live in the next minutes</h4>
+            <ul>
+              <li>The assembled report with live charts — then back to notebook 1, to show where the corpus came from.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="side">
+          <div class="k">Why we show step one</div>
+          <p>The search strategy <i>is</i> the professional skill, and it is the step a finished
+             report usually hides. So we start there.</p>
+          <div class="stat">
+            <div><div class="n">3,974</div><div class="l">patent families in the corpus</div></div>
+            <div><div class="n">13</div><div class="l">charts in the assembled report</div></div>
+          </div>
+          <div class="credit">Created by Riccardo Priore · reworked for this course</div>
+        </div>
+      </div>
+    </div>
+    <div class="brandbar">TIP4PATLIBs · Module 5</div>
+    <div class="pagenum"></div>
+  </section>
+
+  <!-- 9 MODULE 6 -->
+  <section class="slide">
+    <div class="accentbar"></div>
+    <div class="pad">
+      <div class="mod-head">
+        <div class="mod-badge red">6</div>
+        <div>
+          <div class="kicker">Use case two</div>
+          <h2>IPScore — <strong>valuation and its evidence</strong></h2>
+        </div>
+        <span class="path">6_ipscore_rebuild/</span>
+      </div>
+      <div class="hr"></div>
+      <div class="grid2">
+        <div>
+          <div class="block">
+            <h4>What it answers</h4>
+            <ul>
+              <li>The EPO IPScore questionnaire and its net-present-value model, rebuilt as an explained notebook chain instead of a black box.</li>
+              <li>And the question nobody usually asks out loud: <b>which of the answers can PATSTAT actually prove?</b></li>
+            </ul>
+          </div>
+          <div class="block">
+            <h4>Live in the next minutes</h4>
+            <ul>
+              <li>The tool, pre-filled with the worked example <code>EP3074539B1</code> (Q-Linea AB), and the evidence behind each answer.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="side quote">
+          <div class="k">The honest result</div>
+          <p>Across the 40 answers, the report reads <b>2 measured · 6 informed · 32 judgement</b>.
+             Valuation stays expert work — the evidence layer only says where it does not have
+             to be guesswork.</p>
+          <div class="credit">Model: EPO IPScore 3.01 · scenario analysis after Riccardo Priore's NPV Target Planner</div>
+        </div>
+      </div>
+    </div>
+    <div class="brandbar">TIP4PATLIBs · Module 6</div>
+    <div class="pagenum"></div>
+  </section>
+
+  <!-- 10 TAKE HOME -->
+  <section class="slide close">
+    <div class="pad">
+      <div class="kicker" style="color:#ff8a80">What you take home</div>
+      <h2>The demo <strong>is</strong> the repository.</h2>
+      <p class="lede">Every module you are about to see is a notebook you can open in your own
+        TIP session this afternoon.</p>
+      <div class="steps">
+        <div class="step">
+          <b>1 · Open TIP</b>
+          <p>Your account and a browser. That is the whole prerequisite.</p>
+        </div>
+        <div class="step">
+          <b>2 · Start with module 1</b>
+          <p>It sets up everything the other five take for granted.</p>
+        </div>
+        <div class="step">
+          <b>3 · Change one parameter</b>
+          <p>Your region, your applicant, your technology field. That is where it becomes yours.</p>
+        </div>
+      </div>
+      <div class="foot">
+        <code>github.com/mtcberlin/epo-tip4patlibs</code><br>
+        Arne Krüger · mtc.berlin · guest material by Riccardo Priore
+      </div>
+    </div>
+    <div class="brandbar">mtc.berlin</div>
+    <div class="pagenum"></div>
+  </section>
+
+</div>
+
+<div id="progress"></div>
+<div id="hint">← → or space · F for fullscreen</div>
+<div id="nav">
+  <button id="prev" aria-label="Previous slide">&#8249;</button>
+  <button id="next" aria-label="Next slide">&#8250;</button>
+</div>
+
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var i = 0, total = slides.length;
+
+  slides.forEach(function(s, idx){
+    var p = s.querySelector('.pagenum');
+    if (p) p.textContent = (idx + 1) + ' / ' + total;
+  });
+
+  function show(n){
+    i = Math.max(0, Math.min(total - 1, n));
+    slides.forEach(function(s, idx){ s.classList.toggle('active', idx === i); });
+    document.getElementById('progress').style.width = ((i + 1) / total * 100) + '%';
+    try { history.replaceState(null, '', '#' + (i + 1)); } catch(e){}
+  }
+
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); show(i + 1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); show(0); }
+    else if (e.key === 'End') { e.preventDefault(); show(total - 1); }
+    else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }
+      else if (document.exitFullscreen) { document.exitFullscreen(); }
+    }
+  });
+
+  document.getElementById('next').addEventListener('click', function(e){ e.stopPropagation(); show(i + 1); });
+  document.getElementById('prev').addEventListener('click', function(e){ e.stopPropagation(); show(i - 1); });
+  document.getElementById('deck').addEventListener('click', function(){ show(i + 1); });
+
+  var start = parseInt((location.hash || '').replace('#',''), 10);
+  show(isNaN(start) ? 0 : start - 1);
+})();
+</script>
+</body>
+</html>
